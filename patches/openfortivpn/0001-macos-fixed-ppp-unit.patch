@@ -7,14 +7,14 @@ takes the first matching interface and adds its routes there.
 
 With pppd-ifname = pppN, Apple's pppd (which has no "ifname" option) is
 started with "unit N", and only that interface is taken as the tunnel's.
-If the unit is in use, pppd fails with "Couldn't allocate PPP unit N".
+If the unit is in use, pppd fails with "Couldn't create new ppp unit".
 
 SPDX-License-Identifier: GPL-3.0-or-later
 
 diff --git a/src/tunnel.c b/src/tunnel.c
 --- a/src/tunnel.c
 +++ b/src/tunnel.c
-@@ -377,6 +377,31 @@ static int pppd_run(struct tunnel *tunnel)
+@@ -377,6 +377,34 @@ static int pppd_run(struct tunnel *tunnel)
  			}
  		}
  		if (tunnel->config->pppd_ifname) {
@@ -24,11 +24,14 @@ diff --git a/src/tunnel.c b/src/tunnel.c
 +			 * ppp<unit>, so "pppN" becomes "unit N".
 +			 */
 +			const char *ifname = tunnel->config->pppd_ifname;
-+			const char *unit = ifname + 3;
++			const char *unit = NULL;
 +
-+			if (strncmp(ifname, "ppp", 3) != 0 || *unit == '\0' ||
++			/* No leading zero: pppd would name it differently. */
++			if (strncmp(ifname, "ppp", 3) == 0)
++				unit = ifname + 3;
++			if (!unit || *unit == '\0' || strlen(unit) > 4 ||
 +			    strspn(unit, "0123456789") != strlen(unit) ||
-+			    strlen(unit) > 4) {
++			    (unit[0] == '0' && unit[1] != '\0')) {
 +				log_error("pppd-ifname must be pppN on macOS: %s\n",
 +				          ifname);
 +				free(pppd_args.data);
@@ -46,7 +49,7 @@ diff --git a/src/tunnel.c b/src/tunnel.c
  			if (ofv_append_varr(&pppd_args, "ifname")) {
  				free(pppd_args.data);
  				return 1;
-@@ -385,6 +410,7 @@ static int pppd_run(struct tunnel *tunnel)
+@@ -385,6 +413,7 @@ static int pppd_run(struct tunnel *tunnel)
  				free(pppd_args.data);
  				return 1;
  			}
@@ -54,7 +57,7 @@ diff --git a/src/tunnel.c b/src/tunnel.c
  		}
  #endif
  #if HAVE_USR_SBIN_PPP
-@@ -585,8 +611,12 @@ int ppp_interface_is_up(struct tunnel *tunnel)
+@@ -585,8 +614,12 @@ int ppp_interface_is_up(struct tunnel *tunnel)
  	for (struct ifaddrs *ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
  		if (
  #if HAVE_USR_SBIN_PPPD
