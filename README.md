@@ -62,6 +62,12 @@ via `STRONGSWAN_CONF`. `pkg-config` is not required (a stub in `scripts/` stands
 openfortivpn upstream ships only git tag archives, so its `configure` is generated
 with autotools built from pinned GNU sources; no Homebrew is involved.
 
+openfortivpn gets one patch, [`patches/openfortivpn`](patches/openfortivpn/): upstream
+finds its ppp interface by the assigned address, and FortiGates often assign the same
+one (default pool `10.212.134.200`), so with several tunnels up they all took the same
+interface. With `pppd-ifname = pppN` the patched build starts Apple's pppd with
+`unit N` and uses only that interface.
+
 Pinned versions and checksums live in [`versions.env`](versions.env). A download whose
 sha256 differs from the pinned value aborts the build.
 
@@ -93,6 +99,7 @@ sudo scripts/smoke-charon.sh --bin build/signed
 - Build scripts, tests and docs in this repository: [MIT](LICENSE).
 - [`plugins/sluice-dns`](plugins/sluice-dns/): GPL-2.0-or-later ([COPYING](plugins/sluice-dns/COPYING)),
   because it is linked into strongSwan's charon.
+- [`patches/openfortivpn`](patches/openfortivpn/): GPL-3.0-or-later, like openfortivpn.
 - Upstream engines keep their licenses; texts ship in `dist/licenses/`.
 - The shipped binaries are combined works: `charon` (strongSwan GPL-2.0-or-later
   + OpenSSL 3 Apache-2.0) and `openfortivpn` (GPL-3.0 + OpenSSL 3) are distributed

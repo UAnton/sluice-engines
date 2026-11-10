@@ -1,0 +1,71 @@
+macOS: put the tunnel on the interface named by pppd-ifname
+
+openfortivpn finds its ppp interface by the address the gateway assigned.
+Several FortiGates often assign the same one (the default SSL-VPN pool
+starts at 10.212.134.200), so with more than one tunnel up every tunnel
+takes the first matching interface and adds its routes there.
+
+With pppd-ifname = pppN, Apple's pppd (which has no "ifname" option) is
+started with "unit N", and only that interface is taken as the tunnel's.
+If the unit is in use, pppd fails with "Couldn't allocate PPP unit N".
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+diff --git a/src/tunnel.c b/src/tunnel.c
+--- a/src/tunnel.c
++++ b/src/tunnel.c
+@@ -377,6 +377,31 @@ static int pppd_run(struct tunnel *tunnel)
+ 			}
+ 		}
+ 		if (tunnel->config->pppd_ifname) {
++#ifdef __APPLE__
++			/*
++			 * Apple's pppd has no "ifname": it names the interface
++			 * ppp<unit>, so "pppN" becomes "unit N".
++			 */
++			const char *ifname = tunnel->config->pppd_ifname;
++			const char *unit = ifname + 3;
++
++			if (strncmp(ifname, "ppp", 3) != 0 || *unit == '\0' ||
++			    strspn(unit, "0123456789") != strlen(unit) ||
++			    strlen(unit) > 4) {
++				log_error("pppd-ifname must be pppN on macOS: %s\n",
++				          ifname);
++				free(pppd_args.data);
++				return 1;
++			}
++			if (ofv_append_varr(&pppd_args, "unit")) {
++				free(pppd_args.data);
++				return 1;
++			}
++			if (ofv_append_varr(&pppd_args, unit)) {
++				free(pppd_args.data);
++				return 1;
++			}
++#else
+ 			if (ofv_append_varr(&pppd_args, "ifname")) {
+ 				free(pppd_args.data);
+ 				return 1;
+@@ -385,6 +410,7 @@ static int pppd_run(struct tunnel *tunnel)
+ 				free(pppd_args.data);
+ 				return 1;
+ 			}
++#endif
+ 		}
+ #endif
+ #if HAVE_USR_SBIN_PPP
+@@ -585,8 +611,12 @@ int ppp_interface_is_up(struct tunnel *tunnel)
+ 	for (struct ifaddrs *ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
+ 		if (
+ #if HAVE_USR_SBIN_PPPD
+-		        ((tunnel->config->pppd_ifname &&
+-		          strstr(ifa->ifa_name, tunnel->config->pppd_ifname) != NULL) ||
++		        /*
++		         * Several tunnels can get the same address (FortiGate's
++		         * default pool), so with a fixed name only it matches.
++		         */
++		        (tunnel->config->pppd_ifname ?
++		         strcmp(ifa->ifa_name, tunnel->config->pppd_ifname) == 0 :
+ 		         strstr(ifa->ifa_name, "ppp") != NULL) &&
+ #endif
+ #if HAVE_USR_SBIN_PPP

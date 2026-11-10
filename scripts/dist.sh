@@ -52,6 +52,7 @@ The programs in bin/ are combined works built by sluice-engines:
                    + OpenSSL $OPENSSL_VERSION (Apache-2.0, see openssl-LICENSE.txt)
                    + sluice-dns plugin in charon (GPL-2.0-or-later)
   openfortivpn     openfortivpn $OPENFORTIVPN_VERSION (GPL-3.0, see openfortivpn-*.txt)
+                   + patches/openfortivpn (GPL-3.0-or-later)
                    + OpenSSL $OPENSSL_VERSION (Apache-2.0)
 
 Because OpenSSL 3 is licensed under Apache-2.0, which is compatible with
@@ -59,7 +60,7 @@ GPL-3.0 but not GPL-2.0, these binaries are distributed under the terms of
 the GNU General Public License version 3.
 
 Complete corresponding source: the sluice-engines repository at the commit
-named in ../BUILDINFO (build scripts, the sluice-dns plugin) together with the
+named in ../BUILDINFO (build scripts, the sluice-dns plugin, patches) together with the
 upstream source archives listed there with their sha256 checksums.
 NOTICE
 
@@ -104,6 +105,11 @@ src_line() { printf '  %-13s %-8s sha256 %s\n                %s\n' "$1" "$2" "$3
   echo
   echo "own code linked into charon"
   echo "  plugins/sluice-dns/sluice_dns_plugin.c  sha256 $(sha "$ROOT/plugins/sluice-dns/sluice_dns_plugin.c")"
+  echo
+  echo "patches applied to openfortivpn"
+  for p in "$ROOT"/patches/openfortivpn/*.patch; do
+    echo "  patches/openfortivpn/$(basename "$p")  sha256 $(sha "$p")"
+  done
   echo
   echo "runtime paths compiled in"
   echo "  charon piddir     $CHARON_PIDDIR (pidfile, default vici socket)"

@@ -12,6 +12,7 @@
 #   * /usr/sbin/pppd is Apple's 2.4.2 -> --enable-legacy-pppd
 #   * routes via /usr/sbin/netstat, no /proc, no rtentry.rt_dst (Linux only)
 #   * resolvconf disabled: DNS is applied by the host app, not openfortivpn
+# - patches/openfortivpn/*.patch are applied in order (see each file's header).
 # - prefix/sysconfdir=/var/empty: no config file is read from a default path.
 source "$(dirname "$0")/common.sh"
 
@@ -40,6 +41,10 @@ for arch in $ARCHS; do
   rm -rf "$OUT/$arch"
   mkdir -p "$src"
   tar -xzf "$TARBALL" -C "$src" --strip-components 1
+  for p in "$ROOT"/patches/openfortivpn/*.patch; do
+    log "openfortivpn $arch: patch $(basename "$p")"
+    patch -d "$src" -p1 -N --quiet <"$p" || die "openfortivpn $arch: $(basename "$p") does not apply"
+  done
   (
     cd "$src"
     { aclocal && autoconf && automake --add-missing --copy; } >"$OUT/$arch/bootstrap.log" 2>&1 \
