@@ -6,9 +6,9 @@ needed to rebuild the shipped engine binaries from pinned upstream sources is he
 
 | Engine | Version | License |
 |---|---|---|
-| [OpenSSL](https://www.openssl.org/) | 3.5.9 (LTS) | Apache-2.0 |
-| [strongSwan](https://www.strongswan.org/) (charon, swanctl) | 6.1.0 | GPL-2.0-or-later |
-| [openfortivpn](https://github.com/adrienverge/openfortivpn) | 1.24.1 | GPL-3.0 (with OpenSSL exception) |
+| [OpenSSL](https://www.openssl.org/) | 3.5.10 (LTS) | Apache-2.0 |
+| [strongSwan](https://www.strongswan.org/) (charon, swanctl) | 6.2.0 | GPL-2.0-or-later |
+| [openfortivpn](https://github.com/adrienverge/openfortivpn) | 1.24.2 | GPL-3.0 (with OpenSSL exception) |
 
 All engines are built as static, universal (arm64 + x86_64) binaries targeting macOS 15+,
 with no Homebrew or other runtime dependencies.

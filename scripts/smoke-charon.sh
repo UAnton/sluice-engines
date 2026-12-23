@@ -25,7 +25,7 @@ fi
 install -d -o root -g wheel -m 0755 "$CHARON_PIDDIR"
 
 T="$(mktemp -d)"
-trap 'kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -rf "$T"' EXIT
+trap 'kill "${pid:-}" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$T"' EXIT
 cat >"$T/strongswan.conf" <<CONF
 charon {
   filelog {
